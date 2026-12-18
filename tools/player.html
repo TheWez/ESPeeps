@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#191627">
+<title>ESPeeps</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--cream:#fff2d5;--gold:#ffbe69;--soft:#b7aec9}
+body{min-height:100vh;min-height:100dvh;margin:0;background:#191627;color:var(--cream);font:16px/1.5 'Cascadia Mono',Consolas,monospace;display:grid;place-items:center;overflow-x:hidden}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+canvas,svg{image-rendering:pixelated;display:block}
+main{width:min(720px,94vw,max(275px,calc(75dvh - 98px)));margin:12px auto}
+header,footer,.controls,button{display:flex;align-items:center}
+header,footer{justify-content:space-between;gap:10px}
+header{height:48px;margin-bottom:9px}
+#logo{width:min(180px,48%);height:auto}
+button{font:inherit;background:none;border:0;color:var(--cream);padding:0;justify-content:center;cursor:pointer;touch-action:manipulation}
+button:hover,button:focus-visible{color:var(--gold);background:#373148}
+button:focus-visible,#game:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.controls{gap:4px}
+.controls button{width:36px;height:36px;border-radius:4px}
+svg{width:20px;height:20px;fill:currentColor;shape-rendering:crispEdges}
+#flat{position:relative;box-shadow:0 0 0 3px #0d0a18,0 0 0 5px #63506a,0 6px 0 5px #30253f,0 20px 40px #0b061788}
+#game{width:100%;height:auto;touch-action:none;cursor:pointer}
+#flat:fullscreen{display:grid;place-items:center;background:#100e1a}
+#flat:fullscreen #game{width:min(100vw,75vh)}
+#resume{position:absolute;inset:0;background:#140d2499;width:100%;height:100%}
+#resume span,#done{border:2px solid var(--cream);background:#342a44;color:var(--cream);box-shadow:0 4px #17101e;padding:9px 22px}
+#resume span:hover,#done:hover{color:var(--gold);border-color:currentColor}
+footer{margin-top:20px;min-height:26px;color:#f3e8f7;font-size:15px;text-shadow:0 1px 3px #100b1f}
+footer .now{display:flex;align-items:center;gap:9px}
+footer svg{color:#fb77a0;width:16px;height:16px}
+.hint{color:#c0b4d1;font-size:14px}
+dialog{background:#262239;color:var(--cream);width:min(92vw,455px);padding:24px;box-shadow:0 12px 0 #100b17;border:2px solid #aa8f9a}
+dialog::backdrop{background:#100d20bc}
+h2{margin:0 0 12px;font-size:21px}
+p{margin:10px 0}
+p:last-of-type{color:#c4b3d1;font-size:14px}
+#done{margin:17px 0 0 auto}
+[hidden]{display:none!important}
+@media(max-width:680px),(max-height:840px){.hint{display:none}.controls{gap:0}.controls button{width:32px}footer{font-size:13px}}
+@media(max-height:485px) and (orientation:landscape){main{margin:0;width:min(100vw,75dvh)}header,footer{display:none}#flat{box-shadow:none}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main>
+<header>
+<canvas id="logo" width="72" height="14" role="img" aria-label="ESPeeps"></canvas>
+<div class="controls">
+<button id="pause" title="Pause (Space)" aria-label="Pause"><svg viewBox="0 0 16 16"><path id="transport" d="M3 2h4v12H3zM10 2h4v12h-4z"/></svg></button>
+<button id="expand" aria-label="Fullscreen" title="Fullscreen (F)"><svg viewBox="0 0 16 16"><path d="M1 1h6v2H3v4H1zM9 1h6v6h-2V3H9zM1 9h2v4h4v2H1zM13 9h2v6H9v-2h4z"/></svg></button>
+<button id="help" title="How to play" aria-label="How to play"><svg viewBox="0 0 16 16"><path d="M5 1h7v2h2v5h-3v2H9v1H6V8h3V6h2V4H5v2H2V3h3zM6 13h3v3H6z"/></svg></button>
+</div>
+</header>
+<section id="flat" aria-label="Pip’s apartment">
+<canvas id="game" width="240" height="320" tabindex="0" aria-label="Tap the apartment or use the number keys. 1 Eat, 2 Juice from the fridge, 3 Toilet, 4 Shower, 5 Sleep or wake, 6 Rest, 7 Play or TV, 8 Call, W Work, R Read, M More, S Shop, C Wardrobe."></canvas>
+<button id="resume" hidden><span>Resume</span></button>
+</section>
+<footer><span class="now"><svg viewBox="0 0 10 9"><path d="M1 0h3v1h2V0h3v1h1v4H9v1H8v1H7v1H6v1H4V8H3V7H2V6H1V5H0V1h1z"/></svg><span id="activity" aria-live="polite">Pip waves hello.</span></span><span class="hint">B build · C wardrobe</span></footer>
+</main>
+<dialog id="guide">
+<h2 id="title">Your first flat</h2>
+<p>Tap a name and type on the screen or with your keyboard. Use up to 11 letters, spaces or hyphens. Select <b>Start</b> to keep both names. Tap the little portrait in the status bar to change them later.</p>
+<p>Tap <b>Work</b> to earn £5 every 15 game minutes. One full shift buys the £20 loveseat. The clock switches between 1× and 3× speed.</p>
+<p>Tap the bedroom <b>wardrobe</b> or select <b>More → Style</b>. Tap an outfit to preview it. <b>Turn</b> shows the side. Buy it once and wear it again for free. The black dress is yours from the start.</p>
+<p>Your cat explores all three floors. Tap the cat or use <b>More → Pet Cat</b> to meet for a cuddle. Tap an empty cat bed or tower to call the cat home.</p>
+<p>Open the shop beside the clock. Use the arrows to browse, then choose a piece. Tap the room where you want it, pick a colour and tap <b>Buy</b>. Time stops while you decorate.</p>
+<p><b>Arrange</b> lets you move, recolour or store pieces. Reuse them from the catalogue for free. <b>Paint</b> gives each of the six rooms its own wall colour.</p>
+<p>Choose <b>Build</b> in the shop or press <b>B</b>. Pick a fitting, a partition or a staircase. Tap the plan to move it, then use the arrows for small adjustments. Stairs can flip direction. <b>Apply</b> confirms a free change. Fridge or cupboard finishes marked with a price unlock permanently when you buy them.</p>
+<p><span id="who">Pip</span> looks after herself. Tap a need or a piece of furniture to guide her. Tap the fridge for orange juice or the table for a meal. Tap the stairs to change floors or tap again mid-climb to turn around. A bookcase unlocks reading and a TV lets her watch shows. Upgrading her desk and reading books can raise her pay to £40 per hour.</p>
+<p>1–8 needs · W work · R read · M more · S shop · B build · C wardrobe · Space pause · F fullscreen. Progress saves in this browser.</p>
+<button id="done">Back home</button>
+</dialog>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const game=el('game'), ctx=game.getContext('2d',{alpha:false});
+const frame=ctx.createImageData(240,320);
+const mod=new WebAssembly.Module(Uint8Array.from(atob('@@WASM@@'),c=>c.charCodeAt(0)));
+const w=new WebAssembly.Instance(mod).exports;
+const key='espeeps.home.v4';
+const saveBuffer=new Int32Array(w.memory.buffer,w.snapshot(),68);
+try{const prev=JSON.parse(localStorage.getItem(key)||localStorage.getItem('windowlight.home.v4')||localStorage.getItem('windowlight.home.v35')||localStorage.getItem('windowlight.home.v34')||localStorage.getItem('windowlight.home.v3')||localStorage.getItem('windowlight.home.v2')||localStorage.getItem('windowlight.home.v1'));
+    if(Array.isArray(prev)&&[6,17,53,59,60,68].includes(prev.length))saveBuffer.set(prev);}catch{}
+w.start_game();
+const playLabel=game.getAttribute('aria-label');
+function displayName(which){
+  const a=new Uint8Array(w.memory.buffer,w.read_name(which),12);
+  return String.fromCharCode(...a.slice(0,a.indexOf(0))).toLowerCase().replace(/(^|[ -])[a-z]/g,v=>v.toUpperCase());
+}
+function personalise(){
+  const person=displayName(0),cat=displayName(1);
+  el('flat').setAttribute('aria-label',person+' and '+cat+' at home');
+  el('title').textContent=person+' and '+cat;
+  el('who').textContent=person;
+}
+personalise();
+function save(){w.snapshot();try{localStorage.setItem(key,JSON.stringify([...saveBuffer]));}catch{}}
+addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save();last=performance.now();});
+setInterval(save,20000);
+function backdrop(){
+  const s=el('sky');s.width=Math.ceil(innerWidth/3);s.height=Math.ceil(innerHeight/3);
+  const p=s.getContext('2d'),a=s.width,b=s.height;
+  let seed=14206;
+  const rnd=n=>((seed=Math.imul(1664525,seed)+1013904223>>>0)>>>8)%n;
+  const bg=p.createLinearGradient(0,0,0,b);
+  bg.addColorStop(0,'#151424');bg.addColorStop(.66,'#2b223d');bg.addColorStop(1,'#674059');
+  p.fillStyle=bg;p.fillRect(0,0,a,b);
+  for(let i=0;i<a*b/2200;i++){
+    const x=rnd(a),y=rnd(b*3>>2);
+    p.fillStyle=i%5?'#50405c':'#806079';p.fillRect(x,y,1,1);
+  }
+  for(let j=0;j<3;j++)for(let x=-3;x<a;){
+    const width=9+rnd(18),y=b-Math.floor((.13+rnd(26)/100-j*.09)*b);
+    const wall=['#33263f','#211d33','#171528'][j];
+    p.fillStyle=wall;p.fillRect(x,y,width,b-y);
+    if(rnd(2)){p.fillRect(x+4,y-3,5,3);p.fillRect(x+6,y-8,1,7);}
+    for(let yy=y+3;yy<b;yy+=5)for(let xx=x+2;xx<x+width-3;xx+=4){
+      if(!rnd(6)){p.fillStyle=rnd(3)?'#76505b':'#67455c';p.fillRect(xx,yy,2,2);}
+    }
+    x+=width+rnd(4);
+  }
+  const frame=el('flat').getBoundingClientRect();
+  const l=Math.floor(frame.left/3)-7,w=Math.ceil(frame.width/3)+14;
+  const dim=p.createLinearGradient(l,0,l+w,0);
+  for(const [pos,col] of [[0,'#17132600'],[.04,'#171326cd'],[.96,'#171326cd'],[1,'#17132600']])dim.addColorStop(pos,col);
+  p.fillStyle=dim;p.fillRect(l,Math.floor(frame.bottom/3),w,18);
+}
+addEventListener('resize',backdrop);backdrop();
+function wordmark(){
+  const c=el('logo').getContext('2d');
+  const letters={
+    E:[31,16,16,16,30,16,16,16,31],S:[15,16,16,16,14,1,1,1,30],
+    P:[30,17,17,17,30,16,16,16,16],e:[0,0,0,14,17,31,16,16,15],
+    p:[0,0,30,17,17,17,30,16,16,16,16],s:[0,0,0,15,16,14,1,1,30]};
+  let x=16;
+  for(const letter of 'ESPeeps'){
+    const wid=5;
+    letters[letter].forEach((row,y)=>{
+      for(let a=0;a<wid;a++)if(row&(1<<(wid-a-1))){
+        c.fillStyle='#9e5a52';c.fillRect(x+a,y+3,2,1);
+        c.fillStyle=x<40?'#ffedcd':'#ffbf64';c.fillRect(x+a,y+2,2,1);
+      }
+    }); x+=wid+3;
+  }
+  const colors={x:'#ffbf64',r:'#ea8158',g:'#ffe09a',w:'#fff3bc'};
+  ['......x......','.....xxx..r..','....xxxxx.r..','...xxrrrxxr..','..xxrrrrrxx..','.xxrrgggrrxx.','xxrgggggggrxx','..rgwwgwwgr..','..rgwwgwwgr..','..rgggggggr..','..rgxxgxxgr..','..rgxxgxxgr..','..rrrrrrrrr..'].forEach((row,y)=>{
+    [...row].forEach((ch,x)=>{if(colors[ch]){c.fillStyle=colors[ch];c.fillRect(x,y,1,1);}});
+  });
+}
+wordmark();
+const here=['Pip is eating.','Pip is having orange juice.','Pip is in the bathroom.','Pip is taking a shower.','Pip is fast asleep.','Pip is resting.','Pip is watching TV.','Pip is calling a friend.','Pip is working from home.','Pip is reading.','Pip is gaming.','Pip is petting Toast.','Pip is watering the plant.','Pip is watching the city.','Pip waves hello.','Pip is taking a break.','Pip is at home.','Pip is on the landing.'];
+const going=['the table','the fridge','the bathroom','the shower','bed','rest','watch TV','call a friend','her desk','read a book','play a game','see Toast','the plant','the window','the front door','the living room','the flat','the stairs'];
+let lastActivity='';
+function paint(){
+  const source=new Uint16Array(w.memory.buffer,w.frame(),240*320),rgba=frame.data;
+  for(let i=0,j=0;i<source.length;i++,j+=4){
+    const p=source[i],r=p>>11,g=p>>5&63,b=p&31;
+    rgba[j]=r<<3|r>>2;rgba[j+1]=g<<2|g>>4;rgba[j+2]=b<<3|b>>2;rgba[j+3]=255;
+  }
+  ctx.putImageData(frame,0,0);
+  const field=w.info(34);
+  if(field){
+    const msg=field===1?'Name your resident':'Name your cat';
+    if(lastActivity!==msg){
+      el('activity').textContent=lastActivity=msg;
+      game.setAttribute('aria-label',msg+'. Type up to 11 characters. Tab switches names. Enter saves both.');
+      document.querySelector('.hint').textContent='Tab switch · Enter save';
+    }
+    return;
+  }
+  if(game.getAttribute('aria-label')!==playLabel)game.setAttribute('aria-label',playLabel);
+  const goal=w.info(0);
+  let activity=w.info(3)?'Pip is off to '+going[goal]+'.':here[goal];
+  const mode=w.info(11);
+  if(w.info(7)>=0)activity=w.info(33)===((w.info(48)>>w.info(7))&1?-1:1)?'Pip is going upstairs.':'Pip is going downstairs.';
+  if(mode===2)activity='Choose a piece to preview.';
+  else if(mode===3)activity='Tap a piece to rearrange it.';
+  else if(mode===4)activity=w.info(22)?'Pick a spot and a colour.':'Make room with Arrange.';
+  else if(mode===6)activity='Choose an outfit to try on.';
+  else if(mode===7)activity='Choose a fitting, stair or partition.';
+  else if(mode===8)activity=w.info(46)<8?'Tap a new spot or pick a finish.':'Tap the floor to reposition.';
+  else if(mode===5)activity='Choose a room and a colour.';
+  else if(goal===8&&!w.info(3))activity='Pip is earning £'+(w.info(16)*4)+' an hour.';
+  else if(goal===9&&!w.info(3)&&w.info(10)<9)activity='Reading for a raise · '+(w.info(10)%3)+'/3 books';
+  document.querySelector('.hint').textContent=mode===6?'← → browse · T turn':mode>=2?'Esc back · S exit':'W work · C wardrobe';
+  activity=activity.replace(/Pip|Toast/g,m=>displayName(m==='Toast'?1:0));
+  if(activity!==lastActivity){el('activity').textContent=lastActivity=activity;}
+}
+let last=performance.now(),paused=false;
+function loop(t){
+  if(!paused&&!el('guide').open&&!document.hidden){
+    const count=Math.min(10,Math.floor((t-last)/50));
+    if(count>0){last+=count*50;if(t-last>500)last=t;w.advance(count);paint();}
+  }else last=t;
+  requestAnimationFrame(loop);
+}
+function pause(){
+  paused=!paused;el('resume').hidden=!paused;
+  el('pause').title=paused?'Resume (Space)':'Pause (Space)';
+  el('pause').setAttribute('aria-label',paused?'Resume':'Pause');
+  el('transport').setAttribute('d',paused?'M3 1v14h2v-1h2v-1h2v-1h2v-1h2V9h2V7h-2V5h-2V4H9V3H7V2H5V1z':'M3 2h4v12H3zM10 2h4v12h-4z');
+  last=performance.now();save();
+}
+el('pause').onclick=el('resume').onclick=pause;
+el('help').onclick=()=>el('guide').showModal();
+el('done').onclick=()=>el('guide').close();
+if(!document.fullscreenEnabled)el('expand').hidden=true;
+async function full(){
+  if(!document.fullscreenEnabled)return;
+  if(document.fullscreenElement)await document.exitFullscreen();else await el('flat').requestFullscreen();
+}
+el('expand').onclick=full;
+game.addEventListener('pointerdown',event=>{
+  if(paused||event.button!==0)return;
+  event.preventDefault();const box=game.getBoundingClientRect();
+  const editing=w.info(11)>=2, naming=w.info(34);
+  w.press(Math.floor(240*(event.clientX-box.left)/box.width),Math.floor(320*(event.clientY-box.top)/box.height));if(editing&&(w.info(11)<2||w.info(11)===7))save();
+  if(naming&&!w.info(34)){personalise();save();}
+  paint();
+});
+addEventListener('keydown',event=>{
+  if(event.ctrlKey||event.metaKey||event.altKey||event.repeat||el('guide').open)return;
+  if(!paused&&w.info(34)){
+    const codes={Enter:13,Tab:9,Backspace:8,Escape:27};
+    const k=codes[event.key]||(/^[a-zA-Z -]$/.test(event.key)?event.key.charCodeAt(0):0);
+    if(k){
+      event.preventDefault();
+      w.type_name(k);
+      if(!w.info(34)){personalise();save();}
+      paint();
+    }
+    return;
+  }
+  if(event.code==='Space'){event.preventDefault();pause();}
+  if(event.code==='KeyF')full();
+  if(paused)return;
+  if(w.info(11)===6){
+    if(event.code==='ArrowLeft')w.press(20,95);
+    else if(event.code==='ArrowRight')w.press(220,95);
+    else if(event.code==='KeyT')w.press(34,296);
+    else if(event.code==='Enter'){w.press(170,296);save();}
+    else if(event.code==='Escape'||event.code==='KeyC'||event.code==='KeyS')w.press(23,12);
+    else return;
+    event.preventDefault();
+  }
+  else if(w.info(11)>=2){
+    if(w.info(11)===2&&event.code==='KeyC')w.press(114,299);
+    else if(event.code==='KeyS')w.press(w.info(11)===2?20:214,10);
+    else if(event.code==='Escape')w.press(20,10);
+    else if(w.info(11)===2&&event.code==='ArrowLeft')w.press(20,45);
+    else if(w.info(11)===2&&event.code==='ArrowRight')w.press(218,45);
+    else return;
+  }
+  else if(/^[1-8]$/.test(event.key))w.choose(Number(event.key)-1);
+  else if(event.code==='KeyB'){w.press(135,12);w.press(150,302);}
+  else if(event.code==='KeyC'){
+    if(w.info(11)===0)w.press(205,245);
+    w.press(202,302);
+  }
+  else if(event.code==='KeyW')w.press(205,12);
+  else if(event.code==='KeyR')w.choose(9);
+  else if(event.code==='KeyM')w.press(200,245);
+  else if(event.code==='KeyS')w.press(135,12);
+  else return;
+  paint();
+});
+paint();requestAnimationFrame(loop);
+</script>
+</body>
+</html>

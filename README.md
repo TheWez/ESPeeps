@@ -215,3 +215,7 @@ The 415,904-byte ESP32 firmware passed checksum and validation hash checks. The 
 The host tests imported simulated 228-byte, 252-byte and 256-byte checkpoints, rejected damaged saves and verified outfit ownership, the chosen outfit, names and money through SD and flash fallback using the new 288-byte record. A day of autonomous play produced 144 routine saves at each speed.
 
 The offline game uses the same C++ simulation and RGB565 renderer via WebAssembly. Tests checked fridge taps, automatic drinks, the changing juice level and door movement for all six finishes on three floors. Tests also checked that the blind covers the whole room on all three floors, leaves adjacent rooms visible and clears if you redirect Rosie. The tests covered every outfit, free changes, preview cancellation, saving, tapping a moving cat, stair travel in both directions, foreground occlusion, six browser sizes, 420 random layout changes, moving stairs during climbs, finish purchases, foot contact, alternating arms and the furniture catalogue. [Stairs](docs/ESPeeps-Stairs.gif) shows both flights in motion. [Furnishing the flat](docs/ESPeeps.gif) shows two shortened shifts, shopping and a furnished lounge.
+
+## Credits
+
+TheWez credits GPT-6.3 Astra with helping to create ESPeeps.
